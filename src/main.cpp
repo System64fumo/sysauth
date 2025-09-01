@@ -23,44 +23,22 @@ void load_libsysauth() {
 }
 
 int main(int argc, char *argv[]) {
-	// Load the config
 	#ifdef CONFIG_FILE
-	// Load the config
-	std::string config_path;
-	std::map<std::string, std::map<std::string, std::string>> config;
-	std::map<std::string, std::map<std::string, std::string>> config_usr;
-
-	bool cfg_sys = std::filesystem::exists("/usr/share/sys64/auth/config.conf");
-	bool cfg_sys_local = std::filesystem::exists("/usr/local/share/sys64/auth/config.conf");
-	bool cfg_usr = std::filesystem::exists(std::string(getenv("HOME")) + "/.config/sys64/auth/config.conf");
-
-	// Load default config
-	if (cfg_sys)
-		config_path = "/usr/share/sys64/auth/config.conf";
-	else if (cfg_sys_local)
-		config_path = "/usr/local/share/sys64/auth/config.conf";
-	else
-		std::fprintf(stderr, "No default config found, Things will get funky!\n");
-
-	config = config_parser(config_path).data;
-
-	// Load user config
-	if (cfg_usr)
-		config_path = std::string(getenv("HOME")) + "/.config/sys64/auth/config.conf";
-	else
-		std::fprintf(stderr, "No user config found\n");
-
-	config_usr = config_parser(config_path).data;
+	config_parser config(std::string(INSTALL_PREFIX) + "/share/sys64/auth/config.conf");
+	config_parser config_usr(std::string(getenv("HOME")) + "/.config/sys64/auth/config.conf");
 
 	// Merge configs
-	for (const auto& [key, nested_map] : config_usr)
+	for (const auto& [key, nested_map] : config_usr.data)
 		for (const auto& [inner_key, inner_value] : nested_map)
-			config[key][inner_key] = inner_value;
+			config.data[key][inner_key] = inner_value;
 
 	// Sanity check
-	if (!(cfg_sys || cfg_sys_local || cfg_usr)) {
-		std::fprintf(stderr, "No config available, Something ain't right here.\n");
+	if (!config.available && !config_usr.available) {
+		std::fprintf(stderr, "No config available, Cannot continue.\n");
 		return 1;
+	}
+	else if (!config.available) {
+		std::fprintf(stderr, "Default config is missing, This can't be good..\n");
 	}
 	#endif
 
@@ -94,7 +72,7 @@ int main(int argc, char *argv[]) {
 	app->hold();
 
 	load_libsysauth();
-	sysauth *window = sysauth_create_ptr(config);
+	sysauth *window = sysauth_create_ptr(config.data);
 	(void)window;
 
 	return app->run();

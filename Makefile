@@ -9,7 +9,7 @@ LIBDIR ?= $(PREFIX)/lib
 DATADIR ?= $(PREFIX)/share
 BUILDDIR = build
 
-CXXFLAGS += -Oz -s -Wall -flto -fno-exceptions -fPIC
+CXXFLAGS += -Oz -s -Wall -flto -fno-exceptions -fPIC -DINSTALL_PREFIX=\"$(PREFIX)\"
 LDFLAGS += -Wl,--as-needed,-z,now,-z,pack-relative-relocs
 
 CXXFLAGS += $(shell pkg-config --cflags $(PKGS))

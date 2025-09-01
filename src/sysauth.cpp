@@ -20,7 +20,7 @@ sysauth::~sysauth() {
 }
 
 void sysauth::load_stylesheets() {
-	const std::string& style_path = "/usr/share/sys64/auth/style.css";
+	const std::string& style_path = std::string(INSTALL_PREFIX) + "/share/sys64/auth/style.css";
 	const std::string& style_path_usr = std::string(getenv("HOME")) + "/.config/sys64/auth/style.css";
 
 	// Load base style
