@@ -84,22 +84,74 @@ polkit_auth_dialog::polkit_auth_dialog(const std::string& action_id, const std::
 	entry_password.signal_activate().connect(sigc::bind(sigc::mem_fun(*this, &polkit_auth_dialog::on_button_clicked), true));
 }
 
+void polkit_auth_dialog::create_placeholders() {
+	GdkDisplay* gdk_display = gdk_display_get_default();
+	if (!gdk_display)
+		return;
+
+	GListModel* monitors = gdk_display_get_monitors(gdk_display);
+	if (!monitors)
+		return;
+
+	for (guint i = 0; i < g_list_model_get_n_items(monitors); i++) {
+		GdkMonitor* monitor = GDK_MONITOR(g_list_model_get_item(monitors, i));
+		if (!monitor)
+			continue;
+
+		auto placeholder = std::make_unique<Gtk::Window>();
+
+		gtk_layer_init_for_window(placeholder->gobj());
+		gtk_layer_set_namespace(placeholder->gobj(), "sysauth-placeholder");
+		gtk_layer_set_layer(placeholder->gobj(), GTK_LAYER_SHELL_LAYER_OVERLAY);
+		gtk_layer_set_monitor(placeholder->gobj(), monitor);
+
+		gtk_layer_set_anchor(placeholder->gobj(), GTK_LAYER_SHELL_EDGE_LEFT, true);
+		gtk_layer_set_anchor(placeholder->gobj(), GTK_LAYER_SHELL_EDGE_RIGHT, true);
+		gtk_layer_set_anchor(placeholder->gobj(), GTK_LAYER_SHELL_EDGE_TOP, true);
+		gtk_layer_set_anchor(placeholder->gobj(), GTK_LAYER_SHELL_EDGE_BOTTOM, true);
+
+		placeholder->set_name("sysauth-placeholder");
+		placeholder->set_title("Authenticate");
+
+		placeholder->show();
+		placeholder_windows.push_back(std::move(placeholder));
+
+		g_object_unref(monitor);
+	}
+}
+
+void polkit_auth_dialog::destroy_placeholders() {
+	for (auto& placeholder : placeholder_windows) {
+		if (placeholder)
+			placeholder->close();
+	}
+	placeholder_windows.clear();
+}
+
 bool polkit_auth_dialog::run() {
 	main_loop = Glib::MainLoop::create();
+	create_placeholders();
 	show();
 	revealer_layout.set_reveal_child(true);
 	main_loop->run();
+	destroy_placeholders();
 	return result_accepted;
 }
 
 void polkit_auth_dialog::on_button_clicked(const bool& accepted) {
 	result_accepted = accepted;
 
+	for (auto& placeholder : placeholder_windows) {
+		if (placeholder)
+			placeholder->set_opacity(0.0);
+	}
+
 	if (accepted)
 		revealer_layout.set_transition_duration(500);
 	revealer_layout.set_reveal_child(false);
 
 	auto timeout_connection = Glib::signal_timeout().connect([&]() {
+		destroy_placeholders();
 		main_loop->quit();
 		return false;
 	}, accepted ? 500 : 250);

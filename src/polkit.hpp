@@ -11,6 +11,7 @@
 #include <glibmm.h>
 #include <gio/gio.h>
 #include <memory>
+#include <vector>
 
 class polkit_auth_dialog : public Gtk::Window {
 	public:
@@ -33,6 +34,10 @@ class polkit_auth_dialog : public Gtk::Window {
 		Gtk::Button button_cancel;
 		Gtk::Button button_ok;
 
+		std::vector<std::unique_ptr<Gtk::Window>> placeholder_windows;
+
+		void create_placeholders();
+		void destroy_placeholders();
 		void on_button_clicked(const bool& accepted);
 };
 
